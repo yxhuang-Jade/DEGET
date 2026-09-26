@@ -15,7 +15,7 @@ class Tokenizer:
         self.n_codebook = [int(x) for x in data.get('codebook_size', config['codebook_size'])]
         self.n_digit = int(data.get('n_codebooks', config['n_codebooks']))
         if self.n_digit != 4 or self.n_codebook != [256, 256, 256, 256]:
-            raise ValueError('TIGER/NNew requires four codebooks [256,256,256,256], got %r/%d' % (self.n_codebook, self.n_digit))
+            raise ValueError('TIGER/DEGET requires four codebooks [256,256,256,256], got %r/%d' % (self.n_codebook, self.n_digit))
         config['codebook_size'] = list(self.n_codebook)
         config['n_codebooks'] = self.n_digit
 
