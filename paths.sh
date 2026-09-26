@@ -18,8 +18,7 @@ fi
 export DATASET="${DATASET_NAME}"
 SEED="${SEED:-2024}"
 case "${SEED}" in
-  2024|2025|2026) ;;
-  *) echo "[ERROR] SEED must be 2024, 2025, or 2026: ${SEED}" >&2; exit 1 ;;
+  ''|*[!0-9]*) echo "[ERROR] SEED must be a non-negative integer: ${SEED}" >&2; exit 1 ;;
 esac
 DATASET_DIR="${DATA_DIR_ROOT}/${DATASET_NAME}"
 ITEM_FILE="${DATASET_DIR}/${DATASET_NAME}.item.json"
