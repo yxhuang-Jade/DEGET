@@ -39,8 +39,7 @@ resolve_deget_sid(){ python "${PROJECT_ROOT}/tools/resolve_sid.py" --cache_root 
 seed_base(){
   local seed="$1"
   case "${seed}" in
-    2024|2025|2026) ;;
-    *) echo "[ERROR] SEED must be 2024, 2025, or 2026: ${seed}" >&2; return 1 ;;
+    ''|*[!0-9]*) echo "[ERROR] SEED must be a non-negative integer: ${seed}" >&2; return 1 ;;
   esac
   echo "${PROJECT_NAME}/seed${seed}/${DATASET_NAME}"
 }
