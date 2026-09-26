@@ -56,6 +56,8 @@ export SENT_EMB_MODEL=/xxx/sentence-t5-base
 
 ## Data Preparation
 
+**The experiment commands automatically prepare the data and can be run directly. The commands below are provided for reference and do not need to be run separately.**
+
 The default data directory is `./data/AmazonReviews2014`. The launchers reuse existing processed files. Otherwise, they download and preprocess the official [Amazon Reviews 2014](https://cseweb.ucsd.edu/~jmcauley/datasets/amazon/links.html) 5-core reviews and metadata.
 
 | `DATASET_NAME` | Original category | Processed files |
@@ -73,10 +75,10 @@ export DATA_DIR=/xxx/AmazonReviews2014
 `DATA_DIR` is the parent of the `Beauty`, `Sports`, and `Toys` directories. To prepare one dataset from manually downloaded files:
 
 ```bash
-DATASET_NAME=Beauty REVIEWS_FILE=/xxx/reviews_Beauty_5.json.gz META_FILE=/xxx/meta_Beauty.json.gz bash data_DEGET.sh
+DATASET_NAME=Beauty REVIEWS_FILE=/xxx/reviews_Beauty_5.json.gz META_FILE=/xxx/meta_Beauty.json.gz nohup bash data_DEGET.sh > Beauty_data_prepare.log 2>&1 &
 ```
 
-The review and metadata overrides apply only to this command. Subsequent runs reuse the processed dataset.
+The review and metadata overrides apply only to this command. Wait for preprocessing to finish successfully before starting training. Subsequent runs reuse the processed dataset.
 
 ### Download Mirrors
 
@@ -92,12 +94,14 @@ The built-in Beauty data fallback also uses this endpoint.
 
 These commands require no previously trained recommendation checkpoint. Run them from the project root after setting `SENT_EMB_MODEL`.
 
+Data preparation, training, and evaluation commands run in the background with `nohup`, writing logs directly to the project root. No separate log directory is needed. Environment setup commands run in the foreground.
+
 The paper uses seeds `2024`, `2025`, and `2026`, with `2024` as the default in the configurations. Other recommender seeds are supported: replace `2024` in the single-seed training and evaluation commands with another seed, such as `42`.
 
 ### TIGER
 
 ```bash
-GPU_ID=0 DATASET_NAME=Beauty bash run_all_TIGER_0-003_share.sh 2024
+GPU_ID=0 DATASET_NAME=Beauty nohup bash run_all_TIGER_0-003_share.sh 2024 > Beauty_TIGER_seed2024.log 2>&1 &
 ```
 
 The launcher prepares data, builds or reuses the original TIGER SIDs, trains the generative model, and evaluates the best validation checkpoint on the test set.
@@ -105,7 +109,7 @@ The launcher prepares data, builds or reuses the original TIGER SIDs, trains the
 ### DEGET
 
 ```bash
-GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/run_seed.sh 2024
+GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/run_seed.sh 2024 > Beauty_DEGET_seed2024.log 2>&1 &
 ```
 
 The launcher prepares data, trains the DE-stage model if missing, builds or reuses the DEGET SIDs, exports frozen item representations, trains and evaluates GE, and then trains and evaluates T. The T-stage initialization is the GE checkpoint for the same dataset and seed.
@@ -135,22 +139,39 @@ GPU_ID=0 DATASET_NAME=Toys nohup bash DEGET_stages/run_all_seeds.sh > Toys_DEGET
 Prepare the shared DEGET assets once:
 
 ```bash
-GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/prepare_assets.sh
+GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/prepare_assets.sh > Beauty_DEGET_prepare_assets.log 2>&1 &
 ```
 
-Run GE and T separately, retaining the same dataset and seed:
+After asset preparation finishes successfully, run GE and T separately with the same dataset and seed. Run the following commands in order, waiting for each to finish successfully before starting the next.
+
+GE-stage training:
 
 ```bash
-GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/GE_stage_seed.sh 2024
-GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/test_GE_seed.sh 2024
-GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/T_stage_seed.sh 2024
-GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/test_T_seed.sh 2024
+GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/GE_stage_seed.sh 2024 > Beauty_DEGET_GE_seed2024.log 2>&1 &
+```
+
+GE-stage evaluation:
+
+```bash
+GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/test_GE_seed.sh 2024 > Beauty_DEGET_GE_test_seed2024.log 2>&1 &
+```
+
+T-stage training:
+
+```bash
+GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/T_stage_seed.sh 2024 > Beauty_DEGET_T_seed2024.log 2>&1 &
+```
+
+T-stage evaluation:
+
+```bash
+GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/test_T_seed.sh 2024 > Beauty_DEGET_T_test_seed2024.log 2>&1 &
 ```
 
 Evaluate an existing TIGER checkpoint:
 
 ```bash
-GPU_ID=0 DATASET_NAME=Beauty bash test3_TIGER_0-003_share.sh 2024
+GPU_ID=0 DATASET_NAME=Beauty nohup bash test3_TIGER_0-003_share.sh 2024 > Beauty_TIGER_test_seed2024.log 2>&1 &
 ```
 
 The evaluation scripts load `best.pth` from the requested model/dataset/seed directory. Missing checkpoints cause an error; the scripts do not fall back to a different seed or dataset. SID fingerprints are checked when loading generator checkpoints. Keep the SID cache, DE-stage artifacts, and exported item representations alongside the generator checkpoints.
@@ -175,7 +196,7 @@ The encoder and decoder each have four layers, with `d_model=128`, `d_ff=1024`, 
 Alternative SID checkpoint selection:
 
 ```bash
-RQ_CHECKPOINT_SELECTION=best_usage_then_collision GPU_ID=0 DATASET_NAME=Beauty bash DEGET_stages/prepare_assets.sh
+RQ_CHECKPOINT_SELECTION=best_usage_then_collision GPU_ID=0 DATASET_NAME=Beauty nohup bash DEGET_stages/prepare_assets.sh > Beauty_DEGET_prepare_assets_best_usage_then_collision.log 2>&1 &
 ```
 
 Validation selects the best checkpoint using NDCG@10. Test evaluation reports Recall and NDCG at 5, 10, and 20 using the complete test set. Generative evaluation retains the supplied custom beam-search implementation with `constraint_mode=none`; this release does not introduce trie-constrained decoding.
@@ -214,3 +235,4 @@ Re-running a full launcher reuses prepared data, the existing DE checkpoint, and
 ## References
 
 The implementation follows the T5 encoder-decoder architecture and data-processing pipeline used in ActionPiece (ICML 2025).
+
