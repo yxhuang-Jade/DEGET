@@ -12,4 +12,4 @@ if vectors.shape[1]!=a.dim: raise ValueError('expected dim %d, got %d'%(a.dim,ve
 rows=max(item_ids)+1; aligned=np.zeros((rows,a.dim),dtype='float32')
 for row,item_id in enumerate(item_ids): aligned[item_id]=vectors[row]
 out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True); np.save(out,aligned)
-print('[NNew][S1Emb] source=%s shape=%s output=%s'%(vec_path,aligned.shape,out))
+print('[DEGET][S1Emb] source=%s shape=%s output=%s'%(vec_path,aligned.shape,out))
