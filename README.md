@@ -8,11 +8,9 @@ This release includes DEGET and the TIGER baseline on Beauty, Sports, and Toys f
 
 DEGET transfers dense recommendation knowledge into a generative recommender through three stages:
 
-- **DE-stage:** jointly train the semantic projector and history encoder through full-catalog dense matching.
-- **GE-stage:** freeze the projector and encoder, and train the decoder and shared SID embeddings for SID generation.
+- **DE-stage:** jointly train the semantic projector and history encoder through full-catalog dense matching. Then, the DEGET tokenizer uses the frozen DE projector as the RQ-VAE encoder. (TIGER instead constructs its original SIDs from semantic item representations and trains its generative model from scratch.)
+- **GE-stage:** freeze the entire history encoder and the item representations used as its inputs, and train the decoder and shared SID embeddings for SID generation.
 - **T-stage:** combine SID embeddings with frozen item representations for history encoding, and jointly adapt the encoder and decoder.
-
-Between DE and GE, the DEGET tokenizer uses the frozen DE projector as the RQ-VAE encoder. TIGER instead constructs its original SIDs from semantic item representations and trains its generative model from scratch.
 
 ## Repository Overview
 
@@ -94,6 +92,8 @@ The built-in Beauty data fallback also uses this endpoint.
 
 These commands require no previously trained recommendation checkpoint. Run them from the project root after setting `SENT_EMB_MODEL`.
 
+The paper uses seeds `2024`, `2025`, and `2026`, with `2024` as the default in the configurations. Other recommender seeds are supported: replace `2024` in the single-seed training and evaluation commands with another seed, such as `42`.
+
 ### TIGER
 
 ```bash
@@ -112,7 +112,7 @@ The launcher prepares data, trains the DE-stage model if missing, builds or reus
 
 ## Three-Seed Experiments
 
-Each command runs seeds `2024`, `2025`, and `2026` sequentially. Select one dataset command at a time when using the same GPU, or change `GPU_ID` to use different GPUs.
+The following launchers reproduce the paper's default seeds `2024`, `2025`, and `2026` sequentially. Select one dataset command at a time when using the same GPU, or change `GPU_ID` to use different GPUs.
 
 ### TIGER
 
@@ -190,7 +190,7 @@ ckpt/DEGET/seed2024/Beauty/GE-stage/best.pth
 ckpt/DEGET/seed2024/Beauty/T-stage/best.pth
 ```
 
-For the other runs, the launchers substitute `seed2025` or `seed2026`, and `Sports` or `Toys`. `log/`, `results/`, and `tensorboard/` use the same method/seed/dataset organization. Evaluation JSON files are written to:
+For other runs, the launchers substitute the requested seed (for example, `seed42`) and dataset. `log/`, `results/`, and `tensorboard/` use the same method/seed/dataset organization. Evaluation JSON files are written to:
 
 ```text
 results/TIGER/seed2024/Beauty/test_TIGER/test_results.json
