@@ -8,7 +8,7 @@ export HF_ENDPOINT="${HF_ENDPOINT:-https://huggingface.co}"
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 
-SHARE_PATHS="${ROOT}/paths_DEGET.sh"
+SHARE_PATHS="${ROOT}/paths.sh"
 SHARE_TRAIN="${ROOT}/train_DEGET.py"
 SHARE_TEST="${ROOT}/test_DEGET.py"
 SHARE_MODEL="${ROOT}/shared_embedding_model.py"
@@ -24,8 +24,6 @@ ITEM_FILE="${DATASET_DIR}/${DATASET_NAME}.item.json"
 STAGE1_DIR="${DEGET_SEM_DIR}"
 STAGE1_CKPT="${DEGET_SEM_CKPT}"
 
-DEGET_SID_ROOT="${DEGET_SID_ROOT:-${PROJECT_ROOT}/sid_cache_deget}"
-DEGET_S1EMB="${PROJECT_ROOT}/artifacts/DEGET/seed2024/${DATASET_NAME}/s1emb_item_vectors.npy"
 PROJECT_NAME="DEGET"
 RQ_CHECKPOINT_SELECTION="${RQ_CHECKPOINT_SELECTION:-best_collision}"
 case "${RQ_CHECKPOINT_SELECTION}" in
@@ -35,7 +33,6 @@ esac
 STAGE2_LR="${STAGE2_LR:-0.003}"
 STAGE4_LR="${STAGE4_LR:-0.0003}"
 
-resolve_deget_sid(){ python "${PROJECT_ROOT}/tools/resolve_sid.py" --cache_root "${DEGET_SID_ROOT}" --dataset "${DATASET_NAME}"; }
 seed_base(){
   local seed="$1"
   case "${seed}" in
@@ -43,3 +40,4 @@ seed_base(){
   esac
   echo "${PROJECT_NAME}/seed${seed}/${DATASET_NAME}"
 }
+
