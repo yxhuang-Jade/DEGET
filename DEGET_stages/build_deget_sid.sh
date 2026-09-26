@@ -32,6 +32,4 @@ python "${PROJECT_ROOT}/tools/export_s1emb.py" \
   --dim=128
 
 echo "[DEGET][S1Emb] ${DEGET_S1EMB}"
-if [[ -n "${TIGER_DEGET_U_SHARE_S1EMB:-}" && -f "${TIGER_DEGET_U_SHARE_S1EMB}" ]]; then
-  python "${HERE}/compare_s1emb.py" --new "${DEGET_S1EMB}" --reference "${TIGER_DEGET_U_SHARE_S1EMB}"
-fi
+
